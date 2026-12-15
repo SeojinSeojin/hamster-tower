@@ -73,7 +73,7 @@ export const ITEMS: ItemDef[] = [
     ],
   },
   {
-    id: 'barrel', name: 'Round stool', density: 0.0018, friction: 0.7, restitution: 0.03, depth: 42, weight: 1,
+    id: 'barrel', name: 'Wooden barrel', density: 0.0018, friction: 0.7, restitution: 0.03, depth: 42, weight: 1,
     parts: [{ kind: 'rect', x: 0, y: 0, w: 42, h: 48, chamfer: 9, color: '#a8744e' }],
   },
   {
@@ -120,7 +120,7 @@ export function buildItem(def: ItemDef, x: number, y: number, angle = 0, label =
   });
   const body = partBodies.length === 1
     ? partBodies[0]
-    : Matter.Body.create({ parts: partBodies });
+    : Matter.Body.create({ parts: partBodies.slice() }); // Matter reuses (and prepends to) the array it is given
   body.label = label;
   body.friction = def.friction;
   body.frictionStatic = 1.0;

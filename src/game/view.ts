@@ -127,6 +127,7 @@ export class TowerView {
   private guide: THREE.Mesh;
   private landing: THREE.Mesh;
   private hamster = new THREE.Group();
+  private clouds: THREE.Group[] = [];
   private hamBody = new THREE.Group();
   private paws: THREE.Mesh[] = [];
   private mood: Mood = 'idle';
@@ -168,6 +169,16 @@ export class TowerView {
       r.rotation.y = Math.PI / 4; r.scale.z = 0.75; r.position.set(x, 0.14 + h + 0.4, hz); r.castShadow = true; this.root.add(r);
       this.root.add(box(0.3, 0.42, 0.02, '#8f6a4c', x - w * 0.2, 0.35, hz + 0.71));
       this.root.add(box(0.32, 0.3, 0.02, '#fff6dc', x + w * 0.22, 0.14 + h * 0.6, hz + 0.71));
+    }
+    const cm = mat('#fffaf0', { emissive: '#fff4e0', emissiveIntensity: 0.25, flatShading: true });
+    for (const [x, y, s] of [[-2.0, 2.9, 1], [1.2, 3.6, 0.8], [-0.6, 4.6, 1.1], [1.9, 5.6, 0.9], [-2.4, 6.4, 0.8], [0.4, 7.4, 1]]) {
+      const c = new THREE.Group();
+      for (const [dx, dy, r] of [[-0.28, 0, 0.22], [0, 0.08, 0.3], [0.3, 0, 0.2]]) {
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), cm);
+        b.position.set(dx, dy, 0); b.scale.set(1, 0.7, 0.6); c.add(b);
+      }
+      c.scale.setScalar(s); c.position.set(x, y, -3);
+      this.clouds.push(c); this.root.add(c);
     }
     for (const x of [-6.6, -4.0, -1.6, 1.0, 3.4, 6.0]) {
       const t = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), mat('#8fb07a', { flatShading: true }));
@@ -266,6 +277,7 @@ export class TowerView {
 
   sync(t: Tower, dt: number): void {
     this.time += dt;
+    for (const c of this.clouds) { c.position.x += dt * 0.06; if (c.position.x > 3.4) c.position.x = -3.6; }
     for (const p of t.items) {
       if (p.lost) continue; // the fall animation in lose() owns (and finally removes) its mesh
       let m = this.meshes.get(p.uid);
@@ -328,8 +340,8 @@ export class TowerView {
   private updateCamera(t: Tower, dt: number): void {
     const hy = t.hoverY();
     const e = t.current ? extentsAt(t.current, t.angle) : { minY: -30 };
-    const top = BED_Y - (hy + e.minY) / 100 + 0.25;
-    const want = Math.max(2.6, top);
+    const itemTop = BED_Y - (hy + e.minY) / 100 + 0.25;
+    const want = Math.max(2.6, itemTop);
     this.camTop += (want - this.camTop) * Math.min(1, dt * 3);
     const x0 = -2.66, x1 = 1.8, bottom = -0.08;
     const top = Math.max(this.camTop, bottom + (x1 - x0) * this.safeAspect);

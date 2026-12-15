@@ -113,6 +113,21 @@ export async function play({ page, base, shot, check, state, mobile }) {
   s = await state();
   check('Retry resets the world', s.phase === 'aim' && s.items === 0 && s.losses === 0 && s.score === 0 && s.seed === SEED && !s.modal && s.current === 'box');
   await shot('07-retry');
+
+  // 5) careful stacking with real input (rotate via Turn button, aim + release) → a tall settled pile
+  for (let i = 0; i < 14; i++) {
+    s = await state();
+    if (s.phase !== 'aim') break;
+    const sug = await hook('suggest');
+    const turns = Math.round(sug.angle / (Math.PI / 4));
+    for (let k = 0; k < turns; k++) await tapEl(page, '#btn-rotr', mobile);
+    await dragDrop(sug.x - 30, sug.x);
+    await waitReady();
+  }
+  await page.waitForTimeout(900);
+  s = await state();
+  check('careful real-input stacking keeps items and builds height', s.retained >= 8 && s.height >= 150, `score=${s.score} retained=${s.retained} height=${s.height} losses=${s.losses}`);
+  await shot('08-tall-stack');
 }
 
 async function tapEl(page, sel, mobile) {

@@ -10,7 +10,7 @@ import { Particles } from './engine/particles';
 import { runLoop, exposeTestHook, urlSeed } from './engine/loop';
 import { randomSeed } from './engine/rng';
 import { audio } from './engine/audio';
-import { Tower, CFG, type GameEvent } from './game/rules';
+import { Tower, CFG, carefulBot, type GameEvent } from './game/rules';
 import { type ItemDef } from './game/items';
 import { TowerView, toWorld } from './game/view';
 
@@ -125,7 +125,7 @@ function showIntro(): void {
   shell.card(`<h2>Hamster Tower</h2>
     <p class="lead">Pack the tiny moving truck: drop each item so the pile stays balanced.</p>
     <ul><li><b>Aim:</b> drag / move the pointer, or ← →</li><li><b>Turn:</b> Turn buttons, Q / E or right-click</li><li><b>Drop:</b> release, click, Drop or Space</li></ul>
-    <p>Score = 10 per item still on the truck + the settled height in cm. Three items off the truck ends the move.</p>`,
+    <p>Score = 10 per item still on the truck + the settled height in cm. Three items off the truck ends the round.</p>`,
   [{ label: mode === 'play' ? 'Back to packing' : 'Play', primary: true, id: 'play', onClick: () => { if (mode !== 'play') start(seed); } }]);
 }
 
@@ -278,6 +278,8 @@ exposeTestHook({
   /** CSS-pixel position of a physics x (cm) at the current hover height. */
   aimToScreen: (x: number) => stage.toScreen(toWorld(x, tower.hoverY())),
   aimRange: () => tower.aimRange(),
+  /** Read-only placement suggestion from the careful balance bot (x in cm, angle in rad). */
+  suggest: () => (tower.phase === 'aim' ? carefulBot(tower) : null),
 });
 
 let lastFocusTop = 0;
