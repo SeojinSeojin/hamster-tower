@@ -1,5 +1,14 @@
 # Hamster Tower
 
+<!-- play -->
+**▶ Play in your browser: [https://seojinseojin.github.io/hamster-tower/](https://seojinseojin.github.io/hamster-tower/)** (desktop or phone)
+
+<p>
+  <img src="docs/screenshots/desktop-08-tall-stack.png" alt="Desktop gameplay" width="620">
+  <img src="docs/screenshots/mobile-04-stack.png" alt="Phone gameplay" width="200">
+</p>
+
+
 Pack a tiny moving truck with wobbly household items and keep the pile balanced — a nervous hamster watches from the hood.
 
 ![desktop](docs/screenshots/desktop-08-tall-stack.png)
@@ -39,7 +48,7 @@ Vite + TypeScript + Three.js (orthographic side-on camera) + Matter.js 0.20.0 fo
 
 ## Deploy
 `vite.config.ts` uses a relative base so `dist/` works on any static host. `.github/workflows/deploy.yml` is a
-manual-trigger GitHub Pages workflow (enable Pages → Source: GitHub Actions first). Not deployed.
+manual-trigger GitHub Pages workflow (enable Pages → Source: GitHub Actions first). Live at https://seojinseojin.github.io/hamster-tower/.
 
 ## Credits
 See [ASSET_CREDITS.md](ASSET_CREDITS.md) (hamster model: Grab3D, CC0). Code: MIT ([LICENSE](LICENSE)).
