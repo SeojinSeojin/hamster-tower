@@ -37,6 +37,14 @@ function box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0
   return m;
 }
 
+const BEVEL_T = 0.012;
+const decalMats = new Map<string, THREE.MeshStandardMaterial>();
+function decalMat(color: string): THREE.MeshStandardMaterial {
+  let m = decalMats.get(color);
+  if (!m) { m = mat(color, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); decalMats.set(color, m); }
+  return m;
+}
+
 /** One extruded mesh per physics part, built from the part's own collision vertices. */
 export function itemMesh(def: ItemDef): THREE.Group {
   const built = buildItem(def, 0, 0, 0);
@@ -44,7 +52,7 @@ export function itemMesh(def: ItemDef): THREE.Group {
   const d = def.depth / 100;
   for (const p of built.parts) {
     const s = new THREE.Shape(p.local.map((v) => new THREE.Vector2(v.x / 100, -v.y / 100)));
-    const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelOffset: -0.01, bevelSegments: 1 });
+    const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: BEVEL_T, bevelSize: 0.01, bevelOffset: -0.01, bevelSegments: 1 });
     geo.translate(0, 0, -d / 2);
     const m = new THREE.Mesh(geo, mat(p.def.color));
     m.castShadow = true; m.receiveShadow = true;
@@ -57,14 +65,19 @@ export function itemMesh(def: ItemDef): THREE.Group {
 
 /** Small front-face details that stay inside the part's silhouette. */
 function decorate(def: ItemDef, p: PartDef, m: THREE.Mesh, d: number): void {
-  const z = d / 2 + 0.006;
+  // the extrude bevel pushes the front face to d/2 + BEVEL_T; decals sit a little in front of it
+  const z = d / 2 + BEVEL_T + 0.004;
   const add = (o: THREE.Object3D) => { m.add(o); };
-  const flat = (w: number, h: number, color: string, x = 0, y = 0) => { const q = box(w, h, 0.012, color, x, y, z); q.castShadow = false; add(q); return q; };
+  const flat = (w: number, h: number, color: string, x = 0, y = 0) => {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), decalMat(color));
+    q.position.set(x, y, z); q.receiveShadow = true; q.castShadow = false;
+    add(q); return q;
+  };
   switch (def.id) {
     case 'box': {
       flat(0.1, 0.46, '#e8d3a8'); // tape
       flat(0.64, 0.025, '#b0844f', 0, 0.12);
-      const lab = flat(0.16, 0.09, CREAM, -0.18, -0.08); lab.position.z += 0.002;
+      const lab = flat(0.16, 0.09, CREAM, -0.18, -0.08); lab.position.z += 0.003;
       break;
     }
     case 'crate':
@@ -165,8 +178,11 @@ export class TowerView {
     for (const [x, wall, roof, w, h] of houses) {
       const hz = -6.2;
       this.root.add(box(w, h, 1.4, wall, x, 0.14 + h / 2, hz));
-      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0001, w * 0.72, 0.8, 4, 1), mat(roof));
-      r.rotation.y = Math.PI / 4; r.scale.z = 0.75; r.position.set(x, 0.14 + h + 0.4, hz); r.castShadow = true; this.root.add(r);
+      const tri = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.18, 0), new THREE.Vector2(w / 2 + 0.18, 0), new THREE.Vector2(0, 0.75)]);
+      const rg = new THREE.ExtrudeGeometry(tri, { depth: 1.6, bevelEnabled: false });
+      rg.translate(0, 0, -0.8);
+      const r = new THREE.Mesh(rg, mat(roof, { flatShading: true }));
+      r.position.set(x, 0.14 + h, hz); r.castShadow = true; r.receiveShadow = true; this.root.add(r);
       this.root.add(box(0.3, 0.42, 0.02, '#8f6a4c', x - w * 0.2, 0.35, hz + 0.71));
       this.root.add(box(0.32, 0.3, 0.02, '#fff6dc', x + w * 0.22, 0.14 + h * 0.6, hz + 0.71));
     }
@@ -283,8 +299,11 @@ export class TowerView {
       let m = this.meshes.get(p.uid);
       if (!m) { m = itemMesh(p.def); this.meshes.set(p.uid, m); this.root.add(m); }
       const b = p.built.body;
-      m.position.copy(toWorld(b.position.x, b.position.y));
-      m.rotation.z = -b.angle;
+      const wp = toWorld(b.position.x, b.position.y);
+      const fresh = m.userData.placed !== true;
+      if (fresh || wp.distanceToSquared(m.position) > 0.0015 * 0.0015 || Math.abs(-b.angle - m.rotation.z) > 0.003) {
+        m.position.copy(wp); m.rotation.z = -b.angle; m.userData.placed = true;
+      }
     }
     // hovering current item + guide
     const def = t.current;

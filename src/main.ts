@@ -20,6 +20,8 @@ const stage = new Stage(document.getElementById('app')!, {
   background: '#f3e7d3', pitch: 11, skyColor: '#fff7e8', groundColor: '#b39573', sunColor: '#ffe6c4', sunIntensity: 2.3, hemiIntensity: 1.55, shadowSize: 8,
 });
 stage.sun.position.set(-4, 10, 9);
+stage.sun.shadow.normalBias = 0.035; // calmer self-shadowing on small bevelled items
+stage.sun.shadow.bias = -0.0008;
 stage.scene.fog = new THREE.Fog('#f3e7d3', 62, 80);
 const tweens = new Tweens();
 const fx = new Particles(stage.scene);
